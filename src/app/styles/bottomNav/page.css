@@ -1,0 +1,109 @@
+/* app/styles/bottomNav/page.css */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  border-top: 1px solid #e5e7eb;
+  padding: 8px 0;
+  z-index: 1000;
+}
+
+.nav-content {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  position: relative;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  color: #6b7280;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  flex: 1;
+}
+
+.nav-item:hover {
+  background: #f8fafc;
+  color: #374151;
+}
+
+.nav-item.active {
+  color: #3b82f6;
+}
+
+.nav-item.active .icon {
+  color: #3b82f6;
+}
+
+.nav-label {
+  font-size: 12px;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+}
+
+.fab-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  transition: all 0.2s ease;
+  margin-top: -70px;
+}
+
+.fab:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+}
+
+.fab .icon {
+  color: white;
+  width: 28px;
+  height: 28px;
+}
+
+/* Responsive design */
+@media (max-width: 480px) {
+  .nav-content {
+    max-width: 100%;
+    padding: 0 16px;
+  }
+
+  .nav-item {
+    padding: 8px;
+  }
+
+  .nav-label {
+    font-size: 11px;
+  }
+
+  .fab {
+    width: 52px;
+    height: 52px;
+  }
+}
