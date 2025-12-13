@@ -18,9 +18,7 @@ export default function AlertsPage() {
   const { settings, markAlertAsRead, markAllAlertsAsRead, clearAllAlerts } =
     useSettings();
 
-  const handleBack = () => {
-    router.back();
-  };
+  const handleBack = () => router.back();
 
   const getAlertIcon = (type: string) => {
     switch (type) {
@@ -59,11 +57,18 @@ export default function AlertsPage() {
   return (
     <div className="alerts-container">
       <header className="alerts-header">
-        <button className="back-btn" onClick={handleBack}>
+        <button className="back-btn" onClick={handleBack} aria-label="Back">
           <ChevronLeft size={24} />
         </button>
         <h1>All Alerts</h1>
-        {unreadCount > 0 && <div className="unread-badge">{unreadCount}</div>}
+        {unreadCount > 0 && (
+          <div
+            className="unread-badge"
+            aria-label={`${unreadCount} unread alerts`}
+          >
+            {unreadCount}
+          </div>
+        )}
       </header>
 
       <div className="alerts-content">
@@ -81,11 +86,11 @@ export default function AlertsPage() {
             <div className="no-alerts">
               <HelpCircle size={48} />
               <h3>No Alerts</h3>
-              <p>You're all caught up! No new alerts.</p>
+              <p>You're all caught up!</p>
             </div>
           ) : (
             settings.alerts.list.map((alert) => {
-              const IconComponent = getAlertIcon(alert.type);
+              const Icon = getAlertIcon(alert.type);
               const color = getAlertColor(alert.type);
 
               return (
@@ -93,16 +98,23 @@ export default function AlertsPage() {
                   key={alert.id}
                   className={`alert-item ${alert.read ? "read" : "unread"}`}
                   onClick={() => markAlertAsRead(alert.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) =>
+                    e.key === "Enter" && markAlertAsRead(alert.id)
+                  }
                 >
                   <div className="alert-icon" style={{ color }}>
-                    <IconComponent size={20} />
+                    <Icon size={20} />
                   </div>
                   <div className="alert-content">
                     <h3>{alert.title}</h3>
                     <p>{alert.message}</p>
                     <span className="alert-time">{alert.time}</span>
                   </div>
-                  {!alert.read && <div className="unread-dot"></div>}
+                  {!alert.read && (
+                    <div className="unread-dot" aria-hidden="true" />
+                  )}
                 </div>
               );
             })

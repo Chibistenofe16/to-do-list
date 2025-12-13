@@ -33,15 +33,15 @@
 
 .nav-item:hover {
   background: #f8fafc;
-  color: #374151;
+  color: #119485;
 }
 
 .nav-item.active {
-  color: #3b82f6;
+  color: #14b8a6;
 }
 
 .nav-item.active .icon {
-  color: #3b82f6;
+  color: #14b8a6;
 }
 
 .nav-label {
@@ -66,17 +66,18 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #14b8a6, #5eead4);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-  transition: all 0.2s ease;
+  transition: all 0.4s ease;
   margin-top: -70px;
 }
 
 .fab:hover {
+  background: linear-gradient(135deg, #109485, #51c7b5);
   transform: scale(1.05);
   box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
 }

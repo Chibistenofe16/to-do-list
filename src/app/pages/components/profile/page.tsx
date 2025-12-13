@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSettings } from "../settingsContext/page";
 import { useTasks } from "../context/page";
-import { useUserData } from "../../hooks/useUserData";
+import { useUserData } from "../../../../../hooks/useUserData";
 import { signOut } from "next-auth/react";
 
 interface SettingItem {
@@ -44,14 +44,12 @@ export default function ProfilePage() {
         firstName: userData.name.split(" ")[0] || "User",
         lastName: userData.name.split(" ").slice(1).join(" ") || "",
         email: userData.email,
-        occupation: "Electrical Engineer",
         profileImage: settings.userProfile.profileImage,
       }
     : {
         firstName: settings.userProfile.firstName,
         lastName: settings.userProfile.lastName,
         email: settings.userProfile.email,
-        occupation: settings.userProfile.occupation,
         profileImage: settings.userProfile.profileImage,
       };
 
@@ -214,7 +212,6 @@ export default function ProfilePage() {
           {userProfile.firstName} {userProfile.lastName}
         </h2>
         <p>{userProfile.email}</p>
-        <p>{userProfile.occupation}</p>
         <button
           className="edit-profile-btn"
           onClick={() => router.push("/pages/components/editProfile")}

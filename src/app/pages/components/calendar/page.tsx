@@ -1,5 +1,7 @@
+// app/pages/calendar/page.tsx
 "use client";
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import {
   format,
@@ -14,31 +16,21 @@ import { useRouter } from "next/navigation";
 import BottomNav from "../bottomNav/page";
 import "../app/styles/calendar/page.css";
 
-// Define the Task type here (or import from context if you have it)
-interface Task {
-  id: string;
-  title: string;
-  date?: string;
-  status?: "ongoing" | "completed" | "pending";
-  priority?: "high" | "medium" | "low";
-  startTime?: string;
-  endTime?: string;
-  // add other fields if needed
-}
-
 export default function CalendarPage() {
   const router = useRouter();
   const { tasks } = useTasks();
+
+  // State is now in URL + memory only — no localStorage!
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [showTaskModal, setShowTaskModal] = useState(false);
+
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
   const monthDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
-  const startDayOffset = getDay(monthStart); // 0 = Sunday
+  const startDayOffset = getDay(monthStart);
 
-  // Filter tasks for a specific day
-  const getTasksForDay = (date: Date): Task[] => {
+  const getTasksForDay = (date: Date) => {
     return tasks.filter((task) => {
       if (!task.date) return false;
       const taskDate = new Date(task.date);
@@ -56,50 +48,25 @@ export default function CalendarPage() {
     setCurrentDate((d) => new Date(d.getFullYear(), d.getMonth() + 1));
   const goToday = () => setCurrentDate(new Date());
 
-  const handleAddEvent = () => {
-    router.push("/pages/components/newTask");
-  };
-
   const handleDateClick = (date: Date) => {
-    const dayTasks = getTasksForDay(date);
-    if (dayTasks.length > 0) {
-      setSelectedDate(date);
-      setShowTaskModal(true);
-    }
+    setSelectedDate(date);
+    setShowTaskModal(true);
   };
 
-  const closeTaskModal = () => {
+  const closeModal = () => {
     setShowTaskModal(false);
     setSelectedDate(null);
   };
 
-  const getTaskStatusColor = (status: string) => {
-    switch (status) {
-      case "completed":
-        return "#10b981"; // green-500
-      case "ongoing":
-        return "#3b82f6"; // blue-500
-      case "pending":
-        return "#f59e0b"; // amber-500
-      default:
-        return "#6b7280"; // gray-500
-    }
+  const getTaskColor = (task: any) => {
+    if (task.status === "completed") return "#10b981";
+    if (task.status === "pending") return "#f59e0b";
+    if (task.priority === "high") return "#ef4444";
+    if (task.priority === "medium") return "#f59e0b";
+    return "#3b82f6";
   };
 
-  const getTaskPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "high":
-        return "#ef4444"; // red-500
-      case "medium":
-        return "#f59e0b"; // amber-500
-      case "low":
-        return "#10b981"; // green-500
-      default:
-        return "#6b7280"; // gray-500
-    }
-  };
-
-  const selectedDateTasks = selectedDate ? getTasksForDay(selectedDate) : [];
+  const selectedTasks = selectedDate ? getTasksForDay(selectedDate) : [];
 
   return (
     <div className="page-container">
@@ -108,40 +75,25 @@ export default function CalendarPage() {
         <header className="calendar-header">
           <div className="header-top">
             <h1 className="page-title">Calendar</h1>
-            <button className="add-event-btn" onClick={handleAddEvent}>
-              <Plus size={20} />
-              Add event
+            <button
+              className="add-event-btn"
+              onClick={() => router.push("/pages/components/newTask")}
+            >
+              <Plus size={20} /> Add event
             </button>
           </div>
           <div className="search-bar">
             <Search size={18} className="search-icon" />
             <input type="text" placeholder="Search" className="search-input" />
-            <kbd className="kbd">Command K</kbd>
-          </div>
-          <div className="filters">
-            {["All events", "Ongoing", "Completed", "Pending"].map((f) => (
-              <button
-                key={f}
-                className={`filter-btn ${f === "All events" ? "active" : ""}`}
-              >
-                {f}
-              </button>
-            ))}
+            <kbd className="kbd">K</kbd>
           </div>
         </header>
 
         {/* Calendar Body */}
         <div className="calendar-body">
           <div className="month-header">
-            <h2 className="month-title">
-              {format(currentDate, "MMMM yyyy")}
-              <span className="today-date">
-                {format(monthStart, "MMM d")} –{" "}
-                {format(monthEnd, "MMM d, yyyy")}
-              </span>
-            </h2>
+            <h2 className="month-title">{format(currentDate, "MMMM yyyy")}</h2>
             <div className="month-controls">
-              <button className="view-btn active">Month view</button>
               <button onClick={goPrev} className="nav-btn">
                 <ChevronLeft size={20} />
               </button>
@@ -154,7 +106,6 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          {/* Weekdays – Monday first */}
           <div className="weekdays">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
               <div key={d} className="weekday">
@@ -163,9 +114,7 @@ export default function CalendarPage() {
             ))}
           </div>
 
-          {/* Days Grid */}
           <div className="days-grid">
-            {/* Empty cells for Monday-start */}
             {Array.from({
               length: startDayOffset === 0 ? 6 : startDayOffset - 1,
             }).map((_, i) => (
@@ -175,38 +124,33 @@ export default function CalendarPage() {
             {monthDays.map((date) => {
               const dayTasks = getTasksForDay(date);
               const today = isToday(date);
-              const hasTasks = dayTasks.length > 0;
+              const isSelected =
+                selectedDate &&
+                date.toDateString() === selectedDate.toDateString();
 
               return (
                 <div
                   key={date.toISOString()}
                   className={`day-cell ${today ? "today" : ""} ${
-                    hasTasks ? "has-tasks" : ""
-                  }`}
+                    isSelected ? "selected" : ""
+                  } ${dayTasks.length > 0 ? "has-tasks" : ""}`}
                   onClick={() => handleDateClick(date)}
                 >
                   <span className={`day-number ${today ? "today-number" : ""}`}>
                     {format(date, "d")}
                   </span>
-                  {hasTasks && (
+                  {dayTasks.length > 0 && (
                     <div className="task-dots">
-                      {dayTasks.slice(0, 4).map((task) => {
-                        // Use status-based colors from your dashboard
-                        const color = getTaskStatusColor(
-                          task.status || "ongoing"
-                        );
-                        return (
-                          <div
-                            key={task.id}
-                            className="dot"
-                            style={{ backgroundColor: color }}
-                            title={task.title}
-                          />
-                        );
-                      })}
+                      {dayTasks.slice(0, 4).map((task) => (
+                        <div
+                          key={task.id}
+                          className="dot"
+                          style={{ backgroundColor: getTaskColor(task) }}
+                        />
+                      ))}
                       {dayTasks.length > 4 && (
                         <span className="more-tasks">
-                          +{dayTasks.length - 4} more
+                          +{dayTasks.length - 4}
                         </span>
                       )}
                     </div>
@@ -220,62 +164,37 @@ export default function CalendarPage() {
 
       {/* Task Modal */}
       {showTaskModal && selectedDate && (
-        <div className="task-modal-overlay">
-          <div className="task-modal">
+        <div className="task-modal-overlay" onClick={closeModal}>
+          <div className="task-modal" onClick={(e) => e.stopPropagation()}>
             <div className="task-modal-header">
               <h3>Tasks for {format(selectedDate, "MMMM d, yyyy")}</h3>
-              <button className="close-btn" onClick={closeTaskModal}>
+              <button onClick={closeModal}>
                 <X size={20} />
               </button>
             </div>
             <div className="task-list">
-              {selectedDateTasks.length === 0 ? (
-                <p className="no-tasks">No tasks for this date</p>
+              {selectedTasks.length === 0 ? (
+                <p>No tasks for this date</p>
               ) : (
-                selectedDateTasks.map((task) => (
+                selectedTasks.map((task) => (
                   <div key={task.id} className="task-item">
                     <div
-                      className="task-color-indicator"
-                      style={{
-                        backgroundColor: getTaskStatusColor(
-                          task.status || "ongoing"
-                        ),
-                      }}
+                      className="task-color"
+                      style={{ backgroundColor: getTaskColor(task) }}
                     ></div>
-                    <div className="task-content">
-                      <h4 className="task-title">{task.title}</h4>
-                      <div className="task-meta">
-                        <span className="task-status">{task.status}</span>
-                        {task.startTime && task.endTime && (
-                          <span className="task-time">
-                            {task.startTime} - {task.endTime}
-                          </span>
-                        )}
-                        {task.priority && (
-                          <span
-                            className="task-priority"
-                            style={{
-                              color: getTaskPriorityColor(task.priority),
-                            }}
-                          >
-                            {task.priority}
-                          </span>
-                        )}
-                      </div>
+                    <div>
+                      <h4>{task.title}</h4>
+                      <p>
+                        {task.status} • {task.priority}
+                      </p>
                     </div>
                   </div>
                 ))
               )}
             </div>
-            <div className="task-modal-actions">
-              <button className="add-task-btn" onClick={handleAddEvent}>
-                <Plus size={16} />
-                Add New Task
-              </button>
-              <button className="close-modal-btn" onClick={closeTaskModal}>
-                Close
-              </button>
-            </div>
+            <button onClick={() => router.push("/pages/components/newTask")}>
+              Add Task
+            </button>
           </div>
         </div>
       )}

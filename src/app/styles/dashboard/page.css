@@ -26,8 +26,58 @@
   margin-top: 4px;
 }
 
-/* Updated Profile Avatar Styles */
+/* Dashboard Controls - NEW */
+.dashboard-controls {
+  margin: 0 24px 24px 24px;
+  padding: 16px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e5e7eb;
+}
 
+.sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sort-controls span {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sort-btn {
+  padding: 8px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  background: white;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.sort-btn:hover {
+  background: #f9fafb;
+  border-color: #d1d5db;
+  color: #374151;
+}
+
+.sort-btn.active {
+  background: linear-gradient(135deg, #14b8a6, #5eead4);
+  color: white;
+  border-color: #14b8a6;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.3);
+}
+
+/* Updated Profile Avatar Styles */
 .profile-avatar {
   width: 60px; /* Updated to 60px */
   height: 60px; /* Updated to 60px */
@@ -70,6 +120,10 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
   position: relative;
   overflow: hidden;
+  transition: transform 0.3s ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
 }
 .stat-card.total {
   background: linear-gradient(135deg, #14b8a6, #5eead4);
@@ -119,6 +173,12 @@
   color: #14b8a6;
   font-weight: 600;
   font-size: 14px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.section-title a:hover {
+  color: #0d9488;
+  text-decoration: underline;
 }
 
 .task-list {
@@ -210,6 +270,11 @@
   font-weight: 600;
   color: white;
   font-size: 12px;
+  transition: transform 0.2s ease;
+}
+.avatar:hover {
+  transform: scale(1.1);
+  z-index: 1;
 }
 .avatar.teal {
   background: #14b8a6;
@@ -283,8 +348,6 @@
   font-size: 16px;
 }
 
-/* Add to app/styles/dashboard/page.css */
-
 /* Quick Actions Section */
 .quick-actions-section {
   margin: 24px 24px;
@@ -324,13 +387,13 @@
 }
 
 .action-card.primary {
-  background: #3b82f6;
+  background: #14b8a6;
   color: white;
-  border-color: #3b82f6;
+  border-color: #109283;
 }
 
 .action-card.primary:hover {
-  background: #2563eb;
+  background: #119788;
 }
 
 .action-icon {
@@ -363,18 +426,42 @@
   display: inline-block;
   margin-top: 12px;
   padding: 10px 20px;
-  background: #3b82f6;
+  background: #14b8a6;
   color: white;
   text-decoration: none;
   border-radius: 8px;
   font-weight: 500;
+  transition: background 0.2s ease;
 }
 
 .create-task-link:hover {
-  background: #2563eb;
+  background: #0f887a;
 }
 
 /* Responsive Design */
+@media (max-width: 768px) {
+  .sort-controls {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .sort-controls span {
+    align-self: flex-start;
+  }
+
+  .sort-controls .sort-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sort-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 480px) {
   .dashboard-header {
     padding: 20px 16px;
@@ -382,6 +469,11 @@
 
   .header-content h1 {
     font-size: 24px;
+  }
+
+  .dashboard-controls {
+    margin: 0 16px 20px 16px;
+    padding: 12px;
   }
 
   .actions-grid {
@@ -415,4 +507,48 @@
   .progress-bar .bar {
     width: 100px;
   }
+
+  .sort-controls {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .sort-controls span {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .sort-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+}
+
+/* Animation for active sort button */
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.sort-btn.active {
+  animation: pulse 0.3s ease;
+}
+
+/* Loading state for dashboard */
+.dashboard-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 300px;
+  color: #6b7280;
+  font-size: 14px;
 }

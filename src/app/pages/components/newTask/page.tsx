@@ -1,4 +1,3 @@
-// components/NewTask.tsx
 "use client";
 
 import {
@@ -10,8 +9,9 @@ import {
   ListTodo,
   Repeat,
   X,
+  Save,
 } from "lucide-react";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import DatePickerModal from "../DatePickerModal";
 import TimePickerModal from "../TimePickerModal";
@@ -53,20 +53,51 @@ export default function NewTask() {
     "start"
   );
   const [isCreating, setIsCreating] = useState(false);
-  const [taskData, setTaskData] = useState<TaskData>({
-    title: "",
-    description: "",
-    date: new Date(),
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    startTime: "09:00",
-    endTime: "17:00",
-    categories: [],
-    coworkers: [],
-    totalSubtasks: 1,
-    completedSubtasks: 0,
-    repeatDays: [],
-    isRecurring: false,
-    recurrenceType: "continuous",
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+
+  // Load task data from localStorage or initialize with defaults
+  const [taskData, setTaskData] = useState<TaskData>(() => {
+    if (typeof window !== "undefined") {
+      const savedDraft = localStorage.getItem("new_task_draft");
+      if (savedDraft) {
+        try {
+          const draft = JSON.parse(savedDraft);
+          // Check if draft is recent (within last 2 hours)
+          if (draft.timestamp && Date.now() - draft.timestamp < 7200000) {
+            setLastSaved(new Date(draft.timestamp));
+            setHasUnsavedChanges(false);
+            return {
+              ...draft.data,
+              date: new Date(draft.data.date), // Convert string back to Date
+            };
+          } else {
+            // Clear expired draft
+            localStorage.removeItem("new_task_draft");
+          }
+        } catch (error) {
+          console.error("Error loading draft:", error);
+          localStorage.removeItem("new_task_draft");
+        }
+      }
+    }
+
+    // Default values
+    return {
+      title: "",
+      description: "",
+      date: new Date(),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      startTime: "09:00",
+      endTime: "17:00",
+      categories: ["Food App", "Grocery App", "Travel App"],
+      coworkers: ["user1", "user2", "user3"],
+      totalSubtasks: 1,
+      completedSubtasks: 0,
+      repeatDays: [],
+      isRecurring: false,
+      recurrenceType: "continuous",
+    };
   });
 
   const daysOfWeek = [
@@ -79,48 +110,85 @@ export default function NewTask() {
     { key: "sat", label: "S", fullName: "Saturday" },
   ];
 
-  // Set default categories on component mount
+  // Save draft to localStorage when taskData changes
   useEffect(() => {
-    setTaskData((prev) => ({
-      ...prev,
-      categories: ["Food App", "Grocery App", "Travel App"],
-      coworkers: ["user1", "user2", "user3"],
-    }));
-  }, []);
+    if (hasUnsavedChanges && typeof window !== "undefined") {
+      const draft = {
+        data: {
+          ...taskData,
+          date: taskData.date.toISOString(), // Convert Date to string for storage
+        },
+        timestamp: Date.now(),
+      };
+      localStorage.setItem("new_task_draft", JSON.stringify(draft));
+      setLastSaved(new Date());
+
+      // Auto-clear after 4 hours
+      const timeoutId = setTimeout(() => {
+        localStorage.removeItem("new_task_draft");
+      }, 14400000);
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [taskData, hasUnsavedChanges]);
+
+  // Warn before leaving with unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue =
+          "You have unsaved changes. Are you sure you want to leave?";
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   const handleBack = () => {
+    if (hasUnsavedChanges) {
+      const confirmLeave = window.confirm(
+        "You have unsaved changes. Are you sure you want to leave? Your draft will be saved for 4 hours."
+      );
+      if (!confirmLeave) return;
+    }
     router.back();
   };
 
-  const handleInputChange = (
-    field: keyof TaskData,
-    value: string | number | boolean | string[]
-  ) => {
-    setTaskData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
+  const handleInputChange = useCallback(
+    (
+      field: keyof TaskData,
+      value: string | number | boolean | string[] | Date
+    ) => {
+      setTaskData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+      setHasUnsavedChanges(true);
+    },
+    []
+  );
 
   const handleDateSelect = (date: Date) => {
-    setTaskData((prev) => ({ ...prev, date }));
+    handleInputChange("date", date);
     setShowDatePicker(false);
   };
 
   const handleTimeSelect = (time: string) => {
-    setTaskData((prev) => ({
-      ...prev,
-      [timePickerType === "start" ? "startTime" : "endTime"]: time,
-    }));
+    handleInputChange(
+      timePickerType === "start" ? "startTime" : "endTime",
+      time
+    );
     setShowTimePicker(false);
   };
 
   const handleCategoriesChange = (categories: string[]) => {
-    setTaskData((prev) => ({ ...prev, categories }));
+    handleInputChange("categories", categories);
   };
 
   const handleCoworkersChange = (coworkers: string[]) => {
-    setTaskData((prev) => ({ ...prev, coworkers }));
+    handleInputChange("coworkers", coworkers);
   };
 
   const toggleDaySelection = (dayKey: string) => {
@@ -137,6 +205,7 @@ export default function NewTask() {
         isRecurring,
       };
     });
+    setHasUnsavedChanges(true);
   };
 
   const selectAllDays = () => {
@@ -146,6 +215,7 @@ export default function NewTask() {
       repeatDays: allDays,
       isRecurring: true,
     }));
+    setHasUnsavedChanges(true);
   };
 
   const clearAllDays = () => {
@@ -154,6 +224,7 @@ export default function NewTask() {
       repeatDays: [],
       isRecurring: false,
     }));
+    setHasUnsavedChanges(true);
   };
 
   const validateTaskData = (): boolean => {
@@ -171,6 +242,19 @@ export default function NewTask() {
     if (taskData.startTime >= taskData.endTime) {
       addToast("End time must be after start time", "warning");
       return false;
+    }
+
+    // Validate date is not too far in the past
+    const selectedDate = new Date(taskData.date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    selectedDate.setHours(0, 0, 0, 0);
+
+    if (selectedDate < today) {
+      const confirmPastDate = window.confirm(
+        "The selected date is in the past. Are you sure you want to use this date?"
+      );
+      if (!confirmPastDate) return false;
     }
 
     return true;
@@ -208,7 +292,10 @@ export default function NewTask() {
         addToast("Task created successfully!", "success");
       }
 
-      // Navigate to dashboard after a short delay
+      // Clear draft and navigate to dashboard
+      localStorage.removeItem("new_task_draft");
+      setHasUnsavedChanges(false);
+
       setTimeout(() => {
         router.push("/pages/dashboard");
       }, 1500);
@@ -220,7 +307,50 @@ export default function NewTask() {
     }
   };
 
-  // NEW: Create only ONE recurring instance (the next occurrence)
+  // Manual save draft function
+  const handleSaveDraft = () => {
+    const draft = {
+      data: {
+        ...taskData,
+        date: taskData.date.toISOString(),
+      },
+      timestamp: Date.now(),
+    };
+    localStorage.setItem("new_task_draft", JSON.stringify(draft));
+    setLastSaved(new Date());
+    setHasUnsavedChanges(false);
+    addToast("Draft saved successfully!", "success");
+  };
+
+  // Clear draft function
+  const handleClearDraft = () => {
+    const confirmClear = window.confirm(
+      "Are you sure you want to clear all fields? This cannot be undone."
+    );
+    if (!confirmClear) return;
+
+    setTaskData({
+      title: "",
+      description: "",
+      date: new Date(),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      startTime: "09:00",
+      endTime: "17:00",
+      categories: ["Food App", "Grocery App", "Travel App"],
+      coworkers: ["user1", "user2", "user3"],
+      totalSubtasks: 1,
+      completedSubtasks: 0,
+      repeatDays: [],
+      isRecurring: false,
+      recurrenceType: "continuous",
+    });
+    localStorage.removeItem("new_task_draft");
+    setHasUnsavedChanges(false);
+    setLastSaved(null);
+    addToast("Form cleared", "info");
+  };
+
+  // Create only ONE recurring instance (the next occurrence)
   const createNextRecurringInstance = (
     originalTaskId: string
   ): TaskData | null => {
@@ -239,7 +369,7 @@ export default function NewTask() {
     };
   };
 
-  // NEW: Find the next occurrence date based on selected days
+  // Find the next occurrence date based on selected days
   const getNextOccurrenceDate = (): Date | null => {
     const today = new Date();
     const todayKey = daysOfWeek[today.getDay()].key;
@@ -275,8 +405,6 @@ export default function NewTask() {
 
     return null;
   };
-
-  // REMOVED: Old createRecurringTasks function that created multiple instances
 
   const getSelectedDaysText = () => {
     if (taskData.repeatDays.length === 0) return "No days selected";
@@ -325,7 +453,40 @@ export default function NewTask() {
         <button className="back-btn" onClick={handleBack} type="button">
           <ChevronLeft className="icon" />
         </button>
-        <h1>Create new task</h1>
+        <div className="header-title">
+          <h1>Create new task</h1>
+          {hasUnsavedChanges && (
+            <span className="unsaved-changes-badge">Unsaved Changes</span>
+          )}
+          {lastSaved && (
+            <small className="last-saved">
+              Draft saved:{" "}
+              {lastSaved.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </small>
+          )}
+        </div>
+        <div className="header-actions">
+          <button
+            className="save-draft-btn"
+            onClick={handleSaveDraft}
+            disabled={!hasUnsavedChanges}
+            type="button"
+            title="Save draft"
+          >
+            <Save size={18} />
+          </button>
+          <button
+            className="clear-btn"
+            onClick={handleClearDraft}
+            type="button"
+            title="Clear all fields"
+          >
+            <X size={18} />
+          </button>
+        </div>
       </header>
 
       <main className="newtask-form">
@@ -339,6 +500,7 @@ export default function NewTask() {
             onChange={(e) => handleInputChange("title", e.target.value)}
             required
             maxLength={100}
+            className={taskData.title ? "field-changed" : ""}
           />
           <small className="helper-text">
             {taskData.title.length}/100 characters
@@ -354,6 +516,7 @@ export default function NewTask() {
             value={taskData.description}
             onChange={(e) => handleInputChange("description", e.target.value)}
             maxLength={500}
+            className={taskData.description ? "field-changed" : ""}
           ></textarea>
           <small className="helper-text">
             {taskData.description.length}/500 characters
@@ -366,6 +529,9 @@ export default function NewTask() {
             coworkers={taskData.coworkers}
             onChange={handleCoworkersChange}
           />
+          <small className="helper-text">
+            {taskData.coworkers.length} coworkers selected
+          </small>
         </div>
 
         <div className="grid-2">
@@ -535,6 +701,7 @@ export default function NewTask() {
                   Math.max(1, parseInt(e.target.value) || 1)
                 )
               }
+              className={taskData.totalSubtasks !== 1 ? "field-changed" : ""}
             />
           </div>
           <small className="helper-text">
@@ -553,6 +720,16 @@ export default function NewTask() {
             categories={taskData.categories}
             onChange={handleCategoriesChange}
           />
+          <small className="helper-text">
+            {taskData.categories.length} categories selected
+          </small>
+        </div>
+
+        <div className="draft-notice">
+          <small>
+            ✨ Your work is automatically saved as a draft. Drafts expire after
+            4 hours of inactivity.
+          </small>
         </div>
 
         <button

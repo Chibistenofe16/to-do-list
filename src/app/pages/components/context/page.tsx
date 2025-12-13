@@ -1,6 +1,5 @@
 // contexts/TaskContext.tsx
 "use client";
-
 import React, {
   createContext,
   useContext,
@@ -123,8 +122,9 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
       console.log("Running daily reset check...", currentDate);
       setLastResetCheck(currentDate);
 
-      setTasks((prev) => {
-        const updatedTasks = prev.map((task) => {
+      // FIXED: Added explicit TypeScript types for prev parameter
+      setTasks((prev: Task[]): Task[] => {
+        const updatedTasks = prev.map((task: Task): Task => {
           // Skip non-recurring tasks
           if (!task.isRecurring) {
             return task;
@@ -168,7 +168,7 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
         });
 
         // Filter out completed daily-reset tasks that aren't for today
-        return updatedTasks.filter((task) => {
+        return updatedTasks.filter((task: Task): boolean => {
           if (task.isRecurring && task.recurrenceType === "daily-reset") {
             const taskDate = new Date(task.date).toDateString();
             const isToday = taskDate === currentDate;
@@ -196,7 +196,7 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
     if (taskData.isRecurring && taskData.repeatDays.length > 0) {
       const nextTask = createNextRecurringInstance(taskData);
       if (nextTask) {
-        setTasks((prev) => [...prev, nextTask]);
+        setTasks((prev: Task[]): Task[] => [...prev, nextTask]);
       }
     } else {
       // Single task
@@ -213,7 +213,7 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
         lastResetDate: undefined,
         isActiveInstance: true,
       };
-      setTasks((prev) => [...prev, newTask]);
+      setTasks((prev: Task[]): Task[] => [...prev, newTask]);
     }
   };
 
@@ -286,8 +286,8 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const completeDailyTask = (taskId: string) => {
-    setTasks((prev) =>
-      prev.map((task) => {
+    setTasks((prev: Task[]): Task[] =>
+      prev.map((task: Task): Task => {
         if (task.id === taskId) {
           const updatedTask = {
             ...task,
@@ -309,17 +309,15 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const updateTaskProgress = (taskId: string, progress: number) => {
-    setTasks((prev) =>
-      prev.map((task) => {
+    setTasks((prev: Task[]): Task[] =>
+      prev.map((task: Task): Task => {
         if (task.id === taskId) {
           const updatedTask = { ...task, progress };
-
           // Auto-complete if progress is 100%
           if (progress >= 100) {
             updatedTask.status = "completed";
             updatedTask.completedSubtasks = task.totalSubtasks;
           }
-
           return updatedTask;
         }
         return task;
@@ -328,11 +326,10 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const updateTaskStatus = (taskId: string, status: Task["status"]) => {
-    setTasks((prev) =>
-      prev.map((task) => {
+    setTasks((prev: Task[]): Task[] =>
+      prev.map((task: Task): Task => {
         if (task.id === taskId) {
           const updatedTask = { ...task, status };
-
           if (status === "completed") {
             updatedTask.progress = 100;
             updatedTask.completedSubtasks = task.totalSubtasks;
@@ -341,7 +338,6 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
             updatedTask.progress = 0;
             updatedTask.completedSubtasks = 0;
           }
-
           return updatedTask;
         }
         return task;
@@ -354,8 +350,8 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
     completedSubtasks: number,
     totalSubtasks: number
   ) => {
-    setTasks((prev) =>
-      prev.map((task) => {
+    setTasks((prev: Task[]): Task[] =>
+      prev.map((task: Task): Task => {
         if (task.id === taskId) {
           const progress =
             totalSubtasks > 0
@@ -396,7 +392,9 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const deleteTask = (taskId: string) => {
-    setTasks((prev) => prev.filter((task) => task.id !== taskId));
+    setTasks((prev: Task[]): Task[] =>
+      prev.filter((task) => task.id !== taskId)
+    );
   };
 
   const calculateDeadline = (date: Date): string => {

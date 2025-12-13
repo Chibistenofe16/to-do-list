@@ -4,12 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-
-import "../app/styles/signup/page.css"; // Adjust path if needed
+import "../app/styles/signup/page.css";
 
 interface SignupFormData {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -17,8 +15,7 @@ interface SignupFormData {
 
 export default function SignupPage() {
   const [formData, setFormData] = useState<SignupFormData>({
-    firstName: "",
-    lastName: "",
+    fullName: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -26,7 +23,6 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
-
   const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -40,14 +36,8 @@ export default function SignupPage() {
     setIsLoading(true);
     setError("");
 
-    // Validation
-    if (!formData.firstName.trim()) {
-      setError("Please enter your first name");
-      setIsLoading(false);
-      return;
-    }
-    if (!formData.lastName.trim()) {
-      setError("Please enter your last name");
+    if (!formData.fullName.trim()) {
+      setError("Please enter your full name");
       setIsLoading(false);
       return;
     }
@@ -68,12 +58,8 @@ export default function SignupPage() {
     }
 
     try {
-      // Combine first and last name for the full name
-      const fullName = `${formData.firstName.trim()} ${formData.lastName.trim()}`;
-
-      // Use NextAuth credentials provider for signup
       const result = await signIn("credentials", {
-        name: fullName,
+        name: formData.fullName.trim(),
         email: formData.email.trim(),
         password: formData.password,
         redirect: false,
@@ -82,7 +68,6 @@ export default function SignupPage() {
       if (result?.error) {
         setError(result.error);
       } else if (result?.ok) {
-        // Success - redirect to dashboard
         router.push("/pages/dashboard");
       } else {
         setError("Signup failed. Please try again.");
@@ -98,16 +83,13 @@ export default function SignupPage() {
     try {
       setGoogleLoading(true);
       setError("");
-
       const result = await signIn("google", {
         redirect: false,
         callbackUrl: "/pages/dashboard",
       });
-
       if (result?.error) {
         setError("Google sign in failed. Please try again.");
       } else if (result?.url) {
-        // Success - redirect to dashboard
         router.push(result.url);
       }
     } catch (err) {
@@ -149,7 +131,6 @@ export default function SignupPage() {
             </div>
             <span className="logo-text">TaskFlow</span>
           </div>
-
           <h1 className="signup-title">Create Your Account</h1>
           <p className="signup-desc">
             Join thousands of users who organize their tasks efficiently.
@@ -172,24 +153,13 @@ export default function SignupPage() {
             </div>
           )}
 
+          {/* Full Name Input */}
           <div className="input-group">
             <input
               type="text"
-              name="firstName"
-              placeholder="First Name"
-              value={formData.firstName}
-              onChange={handleChange}
-              required
-              disabled={isLoading || googleLoading}
-            />
-          </div>
-
-          <div className="input-group">
-            <input
-              type="text"
-              name="lastName"
-              placeholder="Last Name"
-              value={formData.lastName}
+              name="fullName"
+              placeholder="Full Name"
+              value={formData.fullName}
               onChange={handleChange}
               required
               disabled={isLoading || googleLoading}

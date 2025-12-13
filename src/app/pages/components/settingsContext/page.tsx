@@ -1,6 +1,5 @@
 // contexts/SettingsContext.tsx
 "use client";
-
 import React, {
   createContext,
   useContext,
@@ -8,7 +7,7 @@ import React, {
   useEffect,
   ReactNode,
 } from "react";
-import { useUserData } from "../../hooks/useUserData"; // Import the custom hook
+import { useUserData } from "../../../../../hooks/useUserData"; // Import the custom hook
 
 export interface CustomReminder {
   id: string;
@@ -177,12 +176,10 @@ const defaultSettings: ProfileSettings = {
 // Helper function to migrate old settings to new format
 const migrateSettings = (savedSettings: any): ProfileSettings => {
   if (!savedSettings) return defaultSettings;
-
   // Migrate user profile
   if (!savedSettings.userProfile) {
     savedSettings.userProfile = defaultSettings.userProfile;
   }
-
   // Migrate custom reminders
   if (!savedSettings.reminders?.customReminders) {
     savedSettings.reminders = {
@@ -190,12 +187,10 @@ const migrateSettings = (savedSettings: any): ProfileSettings => {
       customReminders: [],
     };
   }
-
   // Migrate time settings
   if (!savedSettings.timeSettings) {
     savedSettings.timeSettings = defaultTimeSettings;
   }
-
   return savedSettings as ProfileSettings;
 };
 
@@ -206,35 +201,58 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({
   const [settings, setSettings] = useState<ProfileSettings>(defaultSettings);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Update user profile when userData changes
+  // Update user profile when userData changes - FIXED VERSION
   useEffect(() => {
-    if (userData) {
-      const nameParts = userData.name.split(" ");
-      const updatedUserProfile = {
-        firstName: nameParts[0] || "User",
-        lastName: nameParts.slice(1).join(" ") || "",
-        email: userData.email || "",
-        occupation: "Electrical Engineer", // Default occupation
-        profileImage: null,
-      };
+    if (userData && typeof userData === "object") {
+      try {
+        // Extract name safely - handle different possible structures
+        const userName =
+          userData.name ||
+          userData.fullName ||
+          userData.displayName ||
+          userData.username ||
+          "";
+        const userEmail = userData.email || "";
 
-      setSettings((prev) => ({
-        ...prev,
-        userProfile: updatedUserProfile,
-      }));
+        // Split name into parts safely
+        const nameParts = userName.toString().split(" ");
+        const firstName = nameParts[0] || "User";
+        const lastName = nameParts.slice(1).join(" ") || "";
 
-      // Save updated settings to localStorage
-      if (isLoaded) {
-        localStorage.setItem(
-          "taskflow-settings",
-          JSON.stringify({
-            ...settings,
-            userProfile: updatedUserProfile,
-          })
-        );
+        const updatedUserProfile = {
+          firstName,
+          lastName,
+          email: userEmail,
+          occupation: settings.userProfile.occupation, // Keep existing occupation
+          profileImage: settings.userProfile.profileImage, // Keep existing image
+        };
+
+        setSettings((prev) => ({
+          ...prev,
+          userProfile: updatedUserProfile,
+        }));
+
+        // Save updated settings to localStorage
+        if (isLoaded) {
+          localStorage.setItem(
+            "taskflow-settings",
+            JSON.stringify({
+              ...settings,
+              userProfile: updatedUserProfile,
+            })
+          );
+        }
+      } catch (error) {
+        console.error("Error updating user profile from userData:", error);
+        // Don't crash if userData structure is unexpected
       }
     }
-  }, [userData, isLoaded]);
+  }, [
+    userData,
+    isLoaded,
+    settings.userProfile.occupation,
+    settings.userProfile.profileImage,
+  ]);
 
   // Load settings from localStorage on mount
   useEffect(() => {

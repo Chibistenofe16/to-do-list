@@ -1,4 +1,3 @@
-// components/Dashboard.tsx
 "use client";
 
 import {
@@ -9,13 +8,13 @@ import {
   Plus,
   BarChart3,
 } from "lucide-react";
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTasks } from "../context/page";
 import "../app/styles/dashboard/page.css";
 import { useSettings } from "../settingsContext/page";
 import Link from "next/link";
-import { useUserData } from "../../hooks/useUserData";
+import { useUserData } from "../../../../../hooks/useUserData";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -23,6 +22,77 @@ export default function Dashboard() {
   const ongoingTasks = getOngoingTasks();
   const { userData, getFirstName } = useUserData();
   const { settings } = useSettings();
+
+  // State for dashboard preferences
+  const [dashboardPreferences, setDashboardPreferences] = useState<{
+    sortBy: "deadline" | "progress" | "title";
+    viewMode: "list" | "grid";
+    showCompleted: boolean;
+    lastVisitedSection: string;
+  }>(() => {
+    if (typeof window === "undefined") {
+      return {
+        sortBy: "deadline",
+        viewMode: "list",
+        showCompleted: false,
+        lastVisitedSection: "ongoing",
+      };
+    }
+    const saved = localStorage.getItem("dashboard_preferences");
+    return saved
+      ? JSON.parse(saved)
+      : {
+          sortBy: "deadline",
+          viewMode: "list",
+          showCompleted: false,
+          lastVisitedSection: "ongoing",
+        };
+  });
+
+  // Save preferences to localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(
+        "dashboard_preferences",
+        JSON.stringify(dashboardPreferences)
+      );
+    }
+  }, [dashboardPreferences]);
+
+  // Track last visit time
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("dashboard_last_visit", new Date().toISOString());
+    }
+  }, []);
+
+  // Sort tasks based on preference
+  const getSortedTasks = (taskList: typeof ongoingTasks) => {
+    const sorted = [...taskList];
+    switch (dashboardPreferences.sortBy) {
+      case "deadline":
+        // Sort by deadline urgency (assuming deadline string contains "Today", "X days", etc.)
+        sorted.sort((a, b) => {
+          const getDeadlineValue = (deadline: string) => {
+            if (deadline.includes("Today")) return 0;
+            if (deadline.includes("1 day")) return 1;
+            const daysMatch = deadline.match(/(\d+)/);
+            return daysMatch ? parseInt(daysMatch[0]) : 100;
+          };
+          return getDeadlineValue(a.deadline) - getDeadlineValue(b.deadline);
+        });
+        break;
+      case "progress":
+        sorted.sort((a, b) => b.progress - a.progress);
+        break;
+      case "title":
+        sorted.sort((a, b) => a.title.localeCompare(b.title));
+        break;
+    }
+    return sorted;
+  };
+
+  const sortedOngoingTasks = getSortedTasks(ongoingTasks);
 
   const getAvatarColor = (index: number) => {
     const colors = ["teal", "pink", "purple", "orange", "blue"];
@@ -79,7 +149,14 @@ export default function Dashboard() {
     ).length;
 
   const handleTaskClick = (taskId: string) => {
+    // Save which task was clicked for potential restore
+    localStorage.setItem("last_viewed_task", taskId);
     router.push(`/pages/components/task/${taskId}`);
+  };
+
+  // Function to update dashboard preferences
+  const updateSortPreference = (sortBy: "deadline" | "progress" | "title") => {
+    setDashboardPreferences((prev) => ({ ...prev, sortBy }));
   };
 
   return (
@@ -112,7 +189,7 @@ export default function Dashboard() {
           </div>
         </div>
       </header>
-
+      {/* Stats Section */}
       <section className="stats-section">
         <div className="stat-card total">
           <h3>Total Task</h3>
@@ -171,12 +248,12 @@ export default function Dashboard() {
 
       <section className="ongoing-section">
         <div className="section-title">
-          <h2>On Going ({ongoingTasks.length})</h2>
+          <h2>On Going ({sortedOngoingTasks.length})</h2>
           <Link href="/pages/components/task">See all</Link>
         </div>
 
         <div className="task-list">
-          {ongoingTasks.length === 0 ? (
+          {sortedOngoingTasks.length === 0 ? (
             <div className="no-tasks">
               <p>No ongoing tasks. Create a new task to get started!</p>
               <Link
@@ -187,7 +264,7 @@ export default function Dashboard() {
               </Link>
             </div>
           ) : (
-            ongoingTasks.map((task, index) => (
+            sortedOngoingTasks.map((task, index) => (
               <div
                 key={task.id}
                 className="task-item clickable"
