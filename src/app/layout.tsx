@@ -5,13 +5,22 @@ import ToastProvider from "../app/pages/components/toastContext/page";
 import ToastContainer from "../app/pages/components/toastContainer/page";
 import PWAInstaller from "../app/pages/components/pwaInstaller/page";
 import { Providers } from "../app/pages/components/provider";
+import type { Viewport } from "next"; // Add this import
 import "./globals.css";
 
+// Move themeColor to viewport export
+export const viewport: Viewport = {
+  themeColor: "#14b8a6",
+  // You can also add other viewport settings if needed
+  // width: "device-width",
+  // initialScale: 1,
+};
+
+// Keep all other metadata here (without themeColor)
 export const metadata = {
   title: "TaskFlow - Productivity Manager",
   description: "Manage your tasks and boost productivity with TaskFlow",
   manifest: "/manifest.json",
-  themeColor: "#14b8a6",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -36,7 +45,7 @@ export default function RootLayout({
           name="description"
           content="Manage your tasks and boost productivity"
         />
-        <meta name="theme-color" content="#14b8a6" />
+        {/* Remove the theme-color meta tag - it will be auto-generated from viewport */}
         <meta name="msapplication-TileColor" content="#14b8a6" />
         <meta name="msapplication-config" content="/browserconfig.xml" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
