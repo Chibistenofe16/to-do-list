@@ -109,7 +109,7 @@ export default function RemindersPage() {
 
   const toggleReminder = (
     settingKey: keyof ReminderSettings,
-    currentState: boolean
+    currentState: boolean,
   ) => {
     updateReminderSetting(settingKey, !currentState);
   };
@@ -137,6 +137,7 @@ export default function RemindersPage() {
         time: newReminder.time,
         days: newReminder.days,
         enabled: true,
+        createdAt: new Date().toISOString(),
       };
 
       addCustomReminder(customReminder);
@@ -162,7 +163,7 @@ export default function RemindersPage() {
 
   const handleCustomReminderToggle = (
     reminderId: string,
-    currentState: boolean
+    currentState: boolean,
   ) => {
     updateCustomReminder(reminderId, { enabled: !currentState });
   };

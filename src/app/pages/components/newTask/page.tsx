@@ -17,7 +17,7 @@ import DatePickerModal from "../DatePickerModal";
 import TimePickerModal from "../TimePickerModal";
 import CategoryManager from "../CategoryManager";
 import CoworkerManager from "../CoworkerManager";
-import { useTasks } from "../context/page";
+import { useTasks } from "../../../../ContextProvider";
 import { useToast } from "../toastContext/page";
 import "../app/styles/newTask/page.css";
 
@@ -37,6 +37,7 @@ export interface TaskData {
   isRecurring: boolean;
   recurrenceType: "continuous" | "daily-reset";
   createdAt?: Date;
+  priority: "low" | "medium" | "high";  // ADD THIS LINE
   // New fields for daily reset handling
   originalTaskId?: string; // Links recurring tasks together
   recurrenceInstanceId?: string; // Unique ID for each instance
@@ -50,11 +51,12 @@ export default function NewTask() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [timePickerType, setTimePickerType] = useState<"start" | "end">(
-    "start"
+    "start",
   );
   const [isCreating, setIsCreating] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [priority, setPriority] = useState<"low" | "medium" | "high">("medium"); // ADD THIS
 
   // Load task data from localStorage or initialize with defaults
   const [taskData, setTaskData] = useState<TaskData>(() => {
@@ -70,6 +72,7 @@ export default function NewTask() {
             return {
               ...draft.data,
               date: new Date(draft.data.date), // Convert string back to Date
+              priority: draft.data.priority || "medium", // ADD THIS
             };
           } else {
             // Clear expired draft
@@ -97,6 +100,7 @@ export default function NewTask() {
       repeatDays: [],
       isRecurring: false,
       recurrenceType: "continuous",
+      priority: "medium", // ADD THIS
     };
   });
 
@@ -149,7 +153,7 @@ export default function NewTask() {
   const handleBack = () => {
     if (hasUnsavedChanges) {
       const confirmLeave = window.confirm(
-        "You have unsaved changes. Are you sure you want to leave? Your draft will be saved for 4 hours."
+        "You have unsaved changes. Are you sure you want to leave? Your draft will be saved for 4 hours.",
       );
       if (!confirmLeave) return;
     }
@@ -159,7 +163,7 @@ export default function NewTask() {
   const handleInputChange = useCallback(
     (
       field: keyof TaskData,
-      value: string | number | boolean | string[] | Date
+      value: string | number | boolean | string[] | Date,
     ) => {
       setTaskData((prev) => ({
         ...prev,
@@ -167,7 +171,7 @@ export default function NewTask() {
       }));
       setHasUnsavedChanges(true);
     },
-    []
+    [],
   );
 
   const handleDateSelect = (date: Date) => {
@@ -178,7 +182,7 @@ export default function NewTask() {
   const handleTimeSelect = (time: string) => {
     handleInputChange(
       timePickerType === "start" ? "startTime" : "endTime",
-      time
+      time,
     );
     setShowTimePicker(false);
   };
@@ -252,7 +256,7 @@ export default function NewTask() {
 
     if (selectedDate < today) {
       const confirmPastDate = window.confirm(
-        "The selected date is in the past. Are you sure you want to use this date?"
+        "The selected date is in the past. Are you sure you want to use this date?",
       );
       if (!confirmPastDate) return false;
     }
@@ -277,7 +281,7 @@ export default function NewTask() {
             taskData.recurrenceType === "daily-reset"
               ? "Daily reset task created! It will reset at midnight."
               : "Recurring task created! Progress continues across days.",
-            "success"
+            "success",
           );
         }
       } else {
@@ -287,6 +291,7 @@ export default function NewTask() {
           id: originalTaskId,
           completedSubtasks: 0,
           createdAt: new Date(),
+          priority: taskData.priority || "medium", // ADD THIS
         };
         addTask(newTask);
         addToast("Task created successfully!", "success");
@@ -325,7 +330,7 @@ export default function NewTask() {
   // Clear draft function
   const handleClearDraft = () => {
     const confirmClear = window.confirm(
-      "Are you sure you want to clear all fields? This cannot be undone."
+      "Are you sure you want to clear all fields? This cannot be undone.",
     );
     if (!confirmClear) return;
 
@@ -343,6 +348,7 @@ export default function NewTask() {
       repeatDays: [],
       isRecurring: false,
       recurrenceType: "continuous",
+      priority: "medium", // ADD THIS
     });
     localStorage.removeItem("new_task_draft");
     setHasUnsavedChanges(false);
@@ -352,7 +358,7 @@ export default function NewTask() {
 
   // Create only ONE recurring instance (the next occurrence)
   const createNextRecurringInstance = (
-    originalTaskId: string
+    originalTaskId: string,
   ): TaskData | null => {
     const nextDate = getNextOccurrenceDate();
     if (!nextDate) return null;
@@ -366,6 +372,7 @@ export default function NewTask() {
       originalTaskId,
       recurrenceInstanceId: `${nextDate.getTime()}`,
       isActiveInstance: true,
+      priority: taskData.priority || "medium", // ADD THIS
     };
   };
 
@@ -447,6 +454,15 @@ export default function NewTask() {
       .padStart(2, "0")}`;
   };
 
+  // ADD THIS SECTION - Priority selector
+  const handlePriorityChange = (newPriority: "low" | "medium" | "high") => {
+    setTaskData((prev) => ({
+      ...prev,
+      priority: newPriority,
+    }));
+    setHasUnsavedChanges(true);
+  };
+
   return (
     <div className="newtask-container">
       <header className="newtask-header">
@@ -521,6 +537,40 @@ export default function NewTask() {
           <small className="helper-text">
             {taskData.description.length}/500 characters
           </small>
+        </div>
+
+        {/* ADD THIS - Priority selector */}
+        <div className="form-group">
+          <label>Priority</label>
+          <div className="priority-selector">
+            <button
+              type="button"
+              className={`priority-btn low ${
+                taskData.priority === "low" ? "selected" : ""
+              }`}
+              onClick={() => handlePriorityChange("low")}
+            >
+              Low
+            </button>
+            <button
+              type="button"
+              className={`priority-btn medium ${
+                taskData.priority === "medium" ? "selected" : ""
+              }`}
+              onClick={() => handlePriorityChange("medium")}
+            >
+              Medium
+            </button>
+            <button
+              type="button"
+              className={`priority-btn high ${
+                taskData.priority === "high" ? "selected" : ""
+              }`}
+              onClick={() => handlePriorityChange("high")}
+            >
+              High
+            </button>
+          </div>
         </div>
 
         <div className="form-group">
@@ -698,7 +748,7 @@ export default function NewTask() {
               onChange={(e) =>
                 handleInputChange(
                   "totalSubtasks",
-                  Math.max(1, parseInt(e.target.value) || 1)
+                  Math.max(1, parseInt(e.target.value) || 1),
                 )
               }
               className={taskData.totalSubtasks !== 1 ? "field-changed" : ""}
@@ -709,8 +759,8 @@ export default function NewTask() {
             {taskData.isRecurring && taskData.recurrenceType === "daily-reset"
               ? " Each day will have this many subtasks starting from 0."
               : taskData.isRecurring
-              ? " Progress will continue across days in a single task instance."
-              : ""}
+                ? " Progress will continue across days in a single task instance."
+                : ""}
           </small>
         </div>
 
@@ -741,8 +791,8 @@ export default function NewTask() {
           {isCreating
             ? "Creating Task..."
             : taskData.isRecurring
-            ? "Create Recurring Task"
-            : "Create Task"}
+              ? "Create Recurring Task"
+              : "Create Task"}
         </button>
       </main>
 

@@ -4,8 +4,8 @@
 import { ChevronLeft, Camera, User, Mail, Briefcase, Save } from "lucide-react";
 import React, { useState, useEffect, useRef, ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useUserData } from "../../../../../hooks/useUserData";
-import { createClient } from "../../../../../lib/supabase/client";
+import { useUserData } from "../../../hooks/useUserData";
+import { createClient } from "../../../lib/supabase/client";
 import "../app/styles/editProfile/page.css";
 
 export default function EditProfilePage() {
@@ -95,7 +95,7 @@ export default function EditProfilePage() {
 
   const getInitials = () => {
     return `${formData.firstName.charAt(0)}${formData.lastName.charAt(
-      0
+      0,
     )}`.toUpperCase();
   };
 

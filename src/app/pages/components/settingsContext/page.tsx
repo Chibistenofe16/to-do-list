@@ -7,7 +7,7 @@ import React, {
   useEffect,
   ReactNode,
 } from "react";
-import { useUserData } from "../../../../../hooks/useUserData"; // Import the custom hook
+import { useUserData } from "../../../hooks/useUserData"; // Import the custom hook
 
 export interface CustomReminder {
   id: string;

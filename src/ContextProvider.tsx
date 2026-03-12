@@ -21,6 +21,7 @@ export interface Task {
   progress: number;
   deadline: string;
   status: "ongoing" | "completed" | "pending";
+  priority: "low" | "medium" | "high";
   totalSubtasks: number;
   completedSubtasks: number;
   repeatDays: string[];
@@ -47,14 +48,14 @@ interface TaskContextType {
     > & {
       totalSubtasks?: number;
       recurrenceType?: "daily-reset" | "continuous";
-    }
+    },
   ) => void;
   updateTaskProgress: (taskId: string, progress: number) => void;
   updateTaskStatus: (taskId: string, status: Task["status"]) => void;
   updateSubtasks: (
     taskId: string,
     completedSubtasks: number,
-    totalSubtasks: number
+    totalSubtasks: number,
   ) => void;
   getOngoingTasks: () => Task[];
   getCompletedTasks: () => Task[];
@@ -69,7 +70,7 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
 }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [lastResetCheck, setLastResetCheck] = useState<string>(
-    new Date().toDateString()
+    new Date().toDateString(),
   );
 
   // Load tasks from localStorage on mount
@@ -304,7 +305,7 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
           return updatedTask;
         }
         return task;
-      })
+      }),
     );
   };
 
@@ -321,7 +322,7 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
           return updatedTask;
         }
         return task;
-      })
+      }),
     );
   };
 
@@ -341,14 +342,14 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
           return updatedTask;
         }
         return task;
-      })
+      }),
     );
   };
 
   const updateSubtasks = (
     taskId: string,
     completedSubtasks: number,
-    totalSubtasks: number
+    totalSubtasks: number,
   ) => {
     setTasks((prev: Task[]): Task[] =>
       prev.map((task: Task): Task => {
@@ -375,25 +376,25 @@ export const TaskProvider: React.FC<{ children: ReactNode }> = ({
           return updatedTask;
         }
         return task;
-      })
+      }),
     );
   };
 
   const getOngoingTasks = () => {
     return tasks.filter(
-      (task) => task.status === "ongoing" && task.isActiveInstance !== false // Only show active instances
+      (task) => task.status === "ongoing" && task.isActiveInstance !== false, // Only show active instances
     );
   };
 
   const getCompletedTasks = () => {
     return tasks.filter(
-      (task) => task.status === "completed" && task.isActiveInstance !== false // Only show active instances
+      (task) => task.status === "completed" && task.isActiveInstance !== false, // Only show active instances
     );
   };
 
   const deleteTask = (taskId: string) => {
     setTasks((prev: Task[]): Task[] =>
-      prev.filter((task) => task.id !== taskId)
+      prev.filter((task) => task.id !== taskId),
     );
   };
 

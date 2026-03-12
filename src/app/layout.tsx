@@ -1,6 +1,6 @@
 // app/layout.tsx
 import SettingsProvider from "../app/pages/components/settingsContext/page";
-import { TaskProvider } from "../app/pages/components/context/page";
+import { TaskProvider } from "../ContextProvider";
 import ToastProvider from "../app/pages/components/toastContext/page";
 import ToastContainer from "../app/pages/components/toastContainer/page";
 import PWAInstaller from "../app/pages/components/pwaInstaller/page";

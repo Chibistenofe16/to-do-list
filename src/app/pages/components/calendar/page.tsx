@@ -11,7 +11,7 @@ import {
   getDay,
   isToday,
 } from "date-fns";
-import { useTasks } from "../context/page";
+import { useTasks } from "../../../../ContextProvider";
 import { useRouter } from "next/navigation";
 import BottomNav from "../bottomNav/page";
 import "../app/styles/calendar/page.css";

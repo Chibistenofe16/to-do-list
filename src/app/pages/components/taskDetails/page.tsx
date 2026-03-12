@@ -2,7 +2,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useTasks } from "../context/page";
+import { useTasks } from "../../../../ContextProvider";
 import Link from "next/link";
 
 export default function TaskDetail() {

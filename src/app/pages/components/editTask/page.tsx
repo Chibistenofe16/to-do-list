@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { useTasks } from "../context/page";
+import { useTasks } from "../../../../ContextProvider";
 import { useToast } from "../toastContext/page";
 import { Calendar, Clock, Users, Tag, X, Save, ArrowLeft } from "lucide-react";
-import "../app/styles/editTask/page.css";
+import "../../../styles/editTask/page.css";
 
 interface TaskFormData {
   title: string;
@@ -25,7 +25,13 @@ interface TaskFormData {
 export default function EditTask() {
   const router = useRouter();
   const params = useParams();
-  const { tasks, updateTask } = useTasks();
+  const {
+    tasks,
+    updateTaskProgress,
+    updateTaskStatus,
+    updateSubtasks,
+    deleteTask,
+  } = useTasks();
   const { addToast } = useToast();
 
   const taskId = params.id as string;
@@ -68,7 +74,7 @@ export default function EditTask() {
       categories: task.categories || [],
       coworkers: task.coworkers || [],
       status: task.status || "ongoing",
-      priority: task.priority || "medium",
+      priority: (task as any).priority || "medium", // Cast to any if priority doesn't exist in Task type
       progress: task.progress || 0,
       completedSubtasks: task.completedSubtasks || 0,
       totalSubtasks: task.totalSubtasks || 1,
@@ -96,7 +102,7 @@ export default function EditTask() {
   const handleRemoveCategory = (cat: string) => {
     handleChange(
       "categories",
-      formData.categories.filter((c) => c !== cat)
+      formData.categories.filter((c) => c !== cat),
     );
   };
 
@@ -113,7 +119,7 @@ export default function EditTask() {
   const handleRemoveCoworker = (coworker: string) => {
     handleChange(
       "coworkers",
-      formData.coworkers.filter((c) => c !== coworker)
+      formData.coworkers.filter((c) => c !== coworker),
     );
   };
 
@@ -126,13 +132,54 @@ export default function EditTask() {
     setIsUpdating(true);
 
     try {
-      // Use your existing updateTask function from context
-      updateTask(taskId, {
-        ...task,
-        ...formData,
-        // Convert date back if needed
-        date: formData.date ? new Date(formData.date).toISOString() : task.date,
+      // Update status
+      if (formData.status !== task?.status) {
+        updateTaskStatus(taskId, formData.status);
+      }
+
+      // Update progress
+      if (formData.progress !== task?.progress) {
+        updateTaskProgress(taskId, formData.progress);
+      }
+
+      // Update subtasks
+      if (
+        formData.completedSubtasks !== task?.completedSubtasks ||
+        formData.totalSubtasks !== task?.totalSubtasks
+      ) {
+        updateSubtasks(
+          taskId,
+          formData.completedSubtasks,
+          formData.totalSubtasks,
+        );
+      }
+
+      // For other fields (title, description, etc.), you'll need to either:
+      // 1. Add an updateTask function to your context, or
+      // 2. Use a workaround like this:
+
+      // Workaround: Update localStorage directly for other fields
+      const updatedTasks = tasks.map((t) => {
+        if (t.id === taskId) {
+          return {
+            ...t,
+            title: formData.title,
+            description: formData.description,
+            startTime: formData.startTime,
+            endTime: formData.endTime,
+            categories: formData.categories,
+            coworkers: formData.coworkers,
+            // date handling if needed
+            date: formData.date ? new Date(formData.date) : t.date,
+          };
+        }
+        return t;
       });
+
+      localStorage.setItem("taskflow-tasks", JSON.stringify(updatedTasks));
+
+      // Refresh the page or update state
+      window.location.reload();
 
       addToast("Task updated successfully!", "success");
       setHasUnsavedChanges(false);

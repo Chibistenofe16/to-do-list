@@ -10,11 +10,11 @@ import {
 } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useTasks } from "../context/page";
+import { useTasks } from "../../../../ContextProvider";
 import "../app/styles/dashboard/page.css";
 import { useSettings } from "../settingsContext/page";
 import Link from "next/link";
-import { useUserData } from "../../../../../hooks/useUserData";
+import { useUserData } from "../../../hooks/useUserData";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -54,7 +54,7 @@ export default function Dashboard() {
     if (typeof window !== "undefined") {
       localStorage.setItem(
         "dashboard_preferences",
-        JSON.stringify(dashboardPreferences)
+        JSON.stringify(dashboardPreferences),
       );
     }
   }, [dashboardPreferences]);
@@ -130,7 +130,7 @@ export default function Dashboard() {
       }`.toUpperCase();
     }
     return `${userProfile.firstName.charAt(0)}${userProfile.lastName.charAt(
-      0
+      0,
     )}`.toUpperCase();
   };
 
@@ -145,7 +145,7 @@ export default function Dashboard() {
 
   const getPendingTasks = () =>
     tasks.filter(
-      (task) => task.status === "pending" || task.status === "ongoing"
+      (task) => task.status === "pending" || task.status === "ongoing",
     ).length;
 
   const handleTaskClick = (taskId: string) => {

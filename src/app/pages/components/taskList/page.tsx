@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTasks } from "../context/page";
+import { useTasks } from "../../../../ContextProvider";
 import { useToast } from "../toastContext/page";
 import Link from "next/link";
 
@@ -20,7 +20,7 @@ export default function TaskList() {
 
   const handleStatusChange = (
     taskId: string,
-    newStatus: "ongoing" | "completed" | "pending"
+    newStatus: "ongoing" | "completed" | "pending",
   ) => {
     updateTaskStatus(taskId, newStatus);
     addToast(`Task marked as ${newStatus}`, "success");

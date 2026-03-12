@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import React, { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { useTasks } from "../../context/page";
+import { useTasks } from "../../../../../ContextProvider";
 import "../app/styles/task/[id]/page.css";
 
 export default function TaskDetails() {
@@ -25,7 +25,7 @@ export default function TaskDetails() {
   const task = tasks.find((t) => t.id === taskId);
 
   const [completedSubtasks, setCompletedSubtasks] = useState(
-    task?.completedSubtasks || 0
+    task?.completedSubtasks || 0,
   );
 
   if (!task) {
@@ -177,7 +177,7 @@ export default function TaskDetails() {
                 className="subtask-btn"
                 onClick={() =>
                   handleSubtaskUpdate(
-                    Math.min(task.totalSubtasks, completedSubtasks + 1)
+                    Math.min(task.totalSubtasks, completedSubtasks + 1),
                   )
                 }
                 disabled={completedSubtasks === task.totalSubtasks}

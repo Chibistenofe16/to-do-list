@@ -13,8 +13,8 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSettings } from "../settingsContext/page";
-import { useTasks } from "../context/page";
-import { useUserData } from "../../../../../hooks/useUserData";
+import { useTasks } from "../../../../ContextProvider";
+import { useUserData } from "../../../hooks/useUserData";
 import { signOut } from "next-auth/react";
 
 interface SettingItem {
@@ -58,7 +58,7 @@ export default function ProfilePage() {
 
   const getPendingTasks = () =>
     tasks.filter(
-      (task) => task.status === "pending" || task.status === "ongoing"
+      (task) => task.status === "pending" || task.status === "ongoing",
     ).length;
 
   const settingsList: SettingItem[] = [
@@ -149,7 +149,7 @@ export default function ProfilePage() {
     type: string,
     currentState: boolean,
     label: string,
-    e: React.MouseEvent
+    e: React.MouseEvent,
   ) => {
     e.preventDefault();
     e.stopPropagation();
@@ -184,7 +184,7 @@ export default function ProfilePage() {
       }`.toUpperCase();
     }
     return `${userProfile.firstName.charAt(0)}${userProfile.lastName.charAt(
-      0
+      0,
     )}`.toUpperCase();
   };
 

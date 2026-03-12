@@ -1,7 +1,7 @@
 // app/progress/page.tsx
 "use client";
 
-import { useTasks } from "../context/page";
+import { useTasks } from "../../../../ContextProvider";
 import {
   TrendingUp,
   Target,
@@ -31,7 +31,7 @@ export default function ProgressPage() {
   const productivityScore = calculateProductivityScore(tasks);
   const averageCompletionTime = calculateAverageCompletionTime(
     tasks,
-    completedTasks
+    completedTasks,
   );
   const taskCompletionRate = calculateTaskCompletionRate(tasks);
 
@@ -163,7 +163,7 @@ export default function ProgressPage() {
             </div>
             <span>
               {Math.round(
-                weeklyProgress.reduce((acc, day) => acc + day.progress, 0) / 7
+                weeklyProgress.reduce((acc, day) => acc + day.progress, 0) / 7,
               )}
               %
             </span>
@@ -216,7 +216,7 @@ function calculateWeeklyProgress(tasks: any[]) {
 
     // Calculate completion rate for this day
     const completedTasks = dayTasks.filter(
-      (task) => task.status === "completed"
+      (task) => task.status === "completed",
     ).length;
     const progress = Math.round((completedTasks / dayTasks.length) * 100);
 
@@ -241,7 +241,7 @@ function calculateAverageCompletionTime(tasks: any[], completedTasks: any[]) {
 
   // For tasks with creation and completion dates, calculate average time
   const tasksWithTime = completedTasks.filter(
-    (task) => task.createdAt && task.date
+    (task) => task.createdAt && task.date,
   );
 
   if (tasksWithTime.length === 0) return "N/A";
@@ -269,7 +269,7 @@ function getMostProductiveDay(weeklyProgress: any[]) {
   if (weeklyProgress.length === 0) return "No data";
 
   const mostProductive = weeklyProgress.reduce((max, day) =>
-    day.progress > max.progress ? day : max
+    day.progress > max.progress ? day : max,
   );
 
   return mostProductive.progress > 0 ? mostProductive.day : "No data";
@@ -291,7 +291,8 @@ function calculateCompletionStreak(tasks: any[]) {
 
   // Check if there's a task completed today or yesterday to start the streak
   const hasRecentCompletion = completedTasks.some(
-    (date) => date === today.toDateString() || date === yesterday.toDateString()
+    (date) =>
+      date === today.toDateString() || date === yesterday.toDateString(),
   );
 
   if (!hasRecentCompletion) return 0;
